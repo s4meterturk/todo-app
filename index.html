@@ -3,171 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Basit ToDo Listesi</title>
+  <title>Minimal Pro ToDo</title>
   <style>
-    :root { --bg:#0f172a; --card:#111827; --muted:#94a3b8; --text:#e5e7eb; --accent:#22c55e; --danger:#ef4444; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji"; background: linear-gradient(135deg,#0b1025,#0b132e 55%,#0a1b35); color: var(--text); min-height:100svh; display:grid; place-items:center; padding:24px; }
-    .app { width:min(720px, 100%); background: rgba(17,24,39,.7); border: 1px solid rgba(255,255,255,.06); backdrop-filter: blur(8px); border-radius:20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow:hidden; }
-    header { padding:22px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid rgba(255,255,255,.08)}
-    header h1 { margin:0; font-size:clamp(18px,2.4vw,22px); letter-spacing:.3px; }
-    .new { display:flex; gap:10px; width: 100%; }
-    .new input { flex:1; padding:14px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.1); background:#0b1222; color:var(--text); outline: none; }
-    .new button { padding:14px 16px; border:none; border-radius:12px; background:var(--accent); color:#052e16; font-weight:700; cursor:pointer; }
-    .new button:disabled { opacity:.5; cursor:not-allowed; }
+    :root { 
+      --bg: #0f172a; --card: rgba(30, 41, 59, 0.7); --text: #f1f5f9; 
+      --accent: #22c55e; --danger: #ef4444; --muted: #64748b;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --muted: #94a3b8;
+    }
 
-    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid rgba(255,255,255,.08)}
-    .filters { display:flex; gap:8px; }
-    .filters button { padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.1); background:#0b1222; color:var(--text); cursor:pointer; }
-    .filters button[aria-pressed="true"] { outline:2px solid var(--accent); border-color:transparent; }
-    .clear { background: transparent; border: 1px solid rgba(255,255,255,.12); color: var(--muted); padding:8px 12px; border-radius:10px; cursor:pointer; }
+    * { box-sizing: border-box; transition: all 0.2s ease; }
+    body { 
+      margin: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; 
+      background: var(--bg); color: var(--text); 
+      min-height: 100svh; display: flex; justify-content: center;
+    }
+    
+    .container { width: min(600px, 90%); padding-top: 50px; }
 
-    ul { list-style:none; margin:0; padding:6px 10px 16px; }
-    li { display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.02); margin-top:10px; }
-    li input[type="checkbox"] { width:18px; height:18px; accent-color: var(--accent); }
-    li .txt { word-break: break-word; }
-    li.done .txt { text-decoration: line-through; color: var(--muted); }
-    li .del { border:none; background: transparent; color: var(--danger); font-weight:700; cursor:pointer; padding:8px; border-radius:10px; }
-    footer { padding:16px 20px; display:flex; justify-content:space-between; align-items:center; color: var(--muted); border-top:1px solid rgba(255,255,255,.08) }
+    /* Boş Ekran Mesajı */
+    .empty-state {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      text-align: center; width: 100%; pointer-events: none;
+      display: none;
+    }
+    .empty-state h2 { font-size: 1.4rem; margin-bottom: 8px; }
 
-    @media (max-width:480px){ header{flex-direction:column; align-items:stretch} }
+    /* Liste Tasarımı */
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .search-box { 
+      width: 100%; padding: 14px; border-radius: 15px; 
+      background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+      color: inherit; margin-bottom: 20px; outline: none;
+    }
+    ul { list-style: none; padding: 0; }
+    li { 
+      background: var(--card); border-radius: 18px; padding: 16px; 
+      margin-bottom: 12px; display: flex; align-items: center; gap: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.05);
+    }
+    .todo-info { flex: 1; }
+    .todo-info div { font-weight: 500; }
+    .todo-info small { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.5px; }
+    .check-btn { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Sabit + Butonu */
+    .fab {
+      position: fixed; bottom: 35px; right: 35px;
+      width: 65px; height: 65px; border-radius: 50%;
+      background: var(--accent); color: #052e16; border: none;
+      font-size: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.4); z-index: 100;
+      font-weight: bold;
+    }
+    .fab:hover { transform: scale(1.1); }
+
+    /* Form Modalı */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(6px); display: none; place-items: center; z-index: 1000;
+    }
+    .modal-card {
+      background: var(--bg); padding: 30px; border-radius: 24px;
+      width: min(420px, 95%); border: 1px solid rgba(255,255,255,0.1);
+    }
+    .input-field {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05); color: inherit; margin-top: 5px; margin-bottom: 15px;
+    }
+    .submit-btn {
+      width: 100%; padding: 14px; background: var(--accent); border: none;
+      border-radius: 12px; font-weight: bold; cursor: pointer; color: #052e16;
+    }
   </style>
 </head>
 <body>
-  <main class="app" role="application" aria-label="Yapılacaklar Uygulaması">
+
+  <div id="emptyState" class="empty-state">
+    <h2>Henüz hiçbir göreviniz yok.</h2>
+    <p>Bir görev eklemek için + düğmesine tıklayın.</p>
+  </div>
+
+  <div class="container">
     <header>
-      <h1>📝 Basit ToDo</h1>
-      <form class="new" id="newForm" autocomplete="off">
-        <input id="newInput" name="todo" type="text" placeholder="Yeni görev ekle ve Enter'a bas..." aria-label="Yeni görev" required />
-        <button id="addBtn" type="submit" aria-label="Ekle">Ekle</button>
-      </form>
+      <h1 style="margin:0">Görevlerim</h1>
+      <button onclick="toggleTheme()" style="background:none; border:1px solid var(--muted); color:inherit; padding:6px 12px; border-radius:12px; cursor:pointer; font-size: 12px;">Görünüm</button>
     </header>
 
-    <div class="controls">
-      <div class="filters" role="tablist" aria-label="Filtreler">
-        <button data-filter="all" aria-pressed="true" aria-label="Tüm görevler">Tümü</button>
-        <button data-filter="active" aria-label="Aktif görevler">Aktif</button>
-        <button data-filter="completed" aria-label="Tamamlanan görevler">Tamamlanan</button>
-      </div>
-      <button class="clear" id="clearCompleted" title="Tamamlananları temizle">Tamamlananları Sil</button>
+    <input type="text" id="search" class="search-box" placeholder="Listede ara...">
+    <ul id="todoList"></ul>
+  </div>
+
+  <button class="fab" onclick="showModal()">+</button>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <h3 style="margin-top:0">Yeni Bir Görev Ekle</h3>
+      <form id="todoForm">
+        <label style="font-size: 13px; color: var(--muted)">GÖREV TANIMI</label>
+        <input type="text" id="taskInput" class="input-field" placeholder="Ne yapacaksınız?" required>
+        
+        <label style="font-size: 13px; color: var(--muted)">ÖNCELİK DURUMU</label>
+        <select id="priorityInput" class="input-field">
+          <option value="low">Düşük</option>
+          <option value="medium" selected>Orta</option>
+          <option value="high">Yüksek</option>
+        </select>
+
+        <button type="submit" class="submit-btn">Listeye Kaydet</button>
+        <button type="button" onclick="hideModal()" style="width:100%; background:none; border:none; color:var(--muted); margin-top:15px; cursor:pointer;">Vazgeç</button>
+      </form>
     </div>
-
-    <ul id="list" aria-live="polite"></ul>
-
-    <footer>
-      <span id="count">0 görev</span>
-      <small>Veriler tarayıcıda saklanır</small>
-    </footer>
-  </main>
+  </div>
 
   <script>
-    const listEl = document.getElementById('list');
-    const inputEl = document.getElementById('newInput');
-    const formEl  = document.getElementById('newForm');
-    const countEl = document.getElementById('count');
-    const clearBtn = document.getElementById('clearCompleted');
-    const filters = document.querySelectorAll('.filters button');
+    let todos = JSON.parse(localStorage.getItem('v4_todos') || '[]');
 
-    let state = {
-      todos: JSON.parse(localStorage.getItem('todos-v1') || '[]'),
-      filter: 'all'
+    function showModal() { document.getElementById('modal').style.display = 'grid'; }
+    function hideModal() { document.getElementById('modal').style.display = 'none'; }
+
+    function save() {
+      localStorage.setItem('v4_todos', JSON.stringify(todos));
+      render();
+    }
+
+    document.getElementById('todoForm').onsubmit = (e) => {
+      e.preventDefault();
+      todos.unshift({
+        id: Date.now(),
+        text: document.getElementById('taskInput').value,
+        priority: document.getElementById('priorityInput').value,
+        done: false
+      });
+      e.target.reset();
+      hideModal();
+      save();
     };
 
-    function save(){ localStorage.setItem('todos-v1', JSON.stringify(state.todos)); }
+    function render() {
+      const list = document.getElementById('todoList');
+      const empty = document.getElementById('emptyState');
+      const search = document.getElementById('search').value.toLowerCase();
+      const filtered = todos.filter(t => t.text.toLowerCase().includes(search));
 
-    function uid(){ return Math.random().toString(36).slice(2,9); }
-
-    function setFilter(name){
-      state.filter = name;
-      filters.forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === name ? 'true' : 'false'));
-      render();
-    }
-
-    function filteredTodos(){
-      if(state.filter === 'active') return state.todos.filter(t => !t.done);
-      if(state.filter === 'completed') return state.todos.filter(t => t.done);
-      return state.todos;
-    }
-
-    function updateCount(){
-      const active = state.todos.filter(t => !t.done).length;
-      const total = state.todos.length;
-      countEl.textContent = `${active} / ${total} aktif`;
-    }
-
-    function render(){
-      listEl.innerHTML = '';
-      for(const t of filteredTodos()){
-        const li = document.createElement('li');
-        li.className = t.done ? 'done' : '';
-        li.dataset.id = t.id;
-
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.checked = t.done;
-        cb.addEventListener('change', () => toggle(t.id));
-
-        const span = document.createElement('span');
-        span.className = 'txt';
-        span.textContent = t.text;
-        span.contentEditable = 'true';
-        span.spellcheck = false;
-        span.addEventListener('blur', () => rename(t.id, span.textContent.trim()));
-        span.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); span.blur(); }});
-
-        const del = document.createElement('button');
-        del.className = 'del';
-        del.textContent = 'Sil';
-        del.addEventListener('click', () => remove(t.id));
-
-        li.append(cb, span, del);
-        listEl.appendChild(li);
+      if (todos.length === 0) {
+        empty.style.display = 'block';
+        list.innerHTML = '';
+      } else {
+        empty.style.display = 'none';
+        list.innerHTML = filtered.map(t => `
+          <li style="border-left: 6px solid ${getPriorityColor(t.priority)}">
+            <input type="checkbox" class="check-btn" ${t.done ? 'checked' : ''} onclick="toggle(${t.id})">
+            <div class="todo-info">
+              <div style="${t.done ? 'text-decoration:line-through; opacity:0.5' : ''}">${t.text}</div>
+              <small>${t.priority.toUpperCase()}</small>
+            </div>
+            <button onclick="remove(${t.id})" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:18px">✕</button>
+          </li>
+        `).join('');
       }
-      updateCount();
     }
 
-    function add(text){
-      const trimmed = text.trim();
-      if(!trimmed) return;
-      state.todos.unshift({ id: uid(), text: trimmed, done: false });
-      save();
-      render();
+    function getPriorityColor(p) {
+      return p === 'high' ? '#ef4444' : p === 'medium' ? '#fbbf24' : '#60a5fa';
     }
 
-    function toggle(id){
-      state.todos = state.todos.map(t => t.id === id ? { ...t, done: !t.done } : t);
+    function toggle(id) {
+      todos = todos.map(t => t.id === id ? {...t, done: !t.done} : t);
       save();
-      render();
     }
 
-    function remove(id){
-      state.todos = state.todos.filter(t => t.id !== id);
+    function remove(id) {
+      todos = todos.filter(t => t.id !== id);
       save();
-      render();
     }
 
-    function rename(id, text){
-      state.todos = state.todos.map(t => t.id === id ? { ...t, text: text || t.text } : t);
-      save();
-      render();
+    function toggleTheme() {
+      const b = document.body;
+      b.setAttribute('data-theme', b.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
     }
 
-    formEl.addEventListener('submit', (e) => {
-      e.preventDefault();
-      add(inputEl.value);
-      formEl.reset();
-      inputEl.focus();
-    });
-
-    clearBtn.addEventListener('click', () => {
-      state.todos = state.todos.filter(t => !t.done);
-      save();
-      render();
-    });
-
-    filters.forEach(btn => btn.addEventListener('click', () => setFilter(btn.dataset.filter)));
-
-    // İlk render
+    document.getElementById('search').oninput = render;
     render();
   </script>
 </body>
