@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ToDo Listesi</title>
+  <style>
+    :root {
+      --bg:#0f172a; --card:#111827; --muted:#94a3b8; --text:#e5e7eb;
+      --accent:#22c55e; --danger:#ef4444; --low:#22c55e; --medium:#facc15; --high:#ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin:0; font-family: system-ui, sans-serif;
+      background: linear-gradient(135deg,#0b1025,#0b132e 55%,#0a1b35);
+      color: var(--text); min-height:100svh; display:grid; place-items:center; padding:16px;
+    }
+    .app {
+      width:min(760px, 100%); background: rgba(17,24,39,.75);
+      border: 1px solid rgba(255,255,255,.08); backdrop-filter: blur(10px);
+      border-radius:20px; box-shadow: 0 20px 60px rgba(0,0,0,.4); overflow:hidden;
+    }
+    header {
+      padding:20px; display:flex; flex-direction:column; gap:14px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .header-top { display:flex; justify-content:space-between; align-items:center; }
+    header h1 { margin:0; font-size:clamp(18px,2.4vw,22px); letter-spacing:.3px; }
+    .status-badge {
+      font-size:12px; padding:4px 10px; border-radius:999px;
+      background: rgba(34,197,94,.15); color: var(--accent);
+    }
+    .status-badge.offline { background: rgba(239,68,68,.15); color: var(--danger); }
+
+    .new { display:flex; flex-wrap:wrap; gap:10px; width: 100%; }
+    .new input[type="text"] { flex:2 1 200px; }
+    .new input[type="date"], .new select { flex:1 1 120px; }
+    .new input, .new select {
+      padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,.1);
+      background:#0b1222; color:var(--text); outline: none; font-size:14px;
+    }
+    .new input:focus, .new select:focus, .search-box:focus { border-color: var(--accent); }
+    .new button {
+      flex:0 1 auto; padding:12px 20px; border:none; border-radius:12px;
+      background:var(--accent); color:#052e16; font-weight:700; cursor:pointer;
+      transition: opacity .2s;
+    }
+    .new button:hover { opacity: .9; }
+
+    .controls {
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+      justify-content:space-between; padding:14px 20px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .search-box {
+      flex: 1 1 180px; padding:8px 12px; border-radius:10px;
+      border:1px solid rgba(255,255,255,.1); background:#0b1222;
+      color:var(--text); outline:none; font-size:14px;
+    }
+    .filters { display:flex; gap:6px; flex-wrap:wrap; }
+    .filters button {
+      padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.1);
+      background:#0b1222; color:var(--text); cursor:pointer; font-size:13px;
+    }
+    .filters button[aria-pressed="true"] { outline:2px solid var(--accent); border-color:transparent; }
+    .actions { display:flex; gap:8px; }
+    .clear {
+      background: transparent; border: 1px solid rgba(255,255,255,.12);
+      color: var(--muted); padding:8px 12px; border-radius:10px; cursor:pointer; font-size:13px;
+    }
+    .clear:hover { color: var(--text); border-color: rgba(255,255,255,.3); }
+
+    ul { list-style:none; margin:0; padding:10px 20px 20px; max-height: 55vh; overflow-y:auto; }
+    li {
+      display:grid; grid-template-columns: auto 1fr auto auto; gap:12px;
+      align-items:center; padding:12px 14px; border-radius:14px;
+      border:1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.02);
+      margin-top:10px; transition: background .2s;
+    }
+    li:hover { background: rgba(255,255,255,.04); }
+    li input[type="checkbox"] { width:18px; height:18px; accent-color: var(--accent); cursor:pointer; }
+    li .txt { word-break: break-word; outline:none; padding:2px 4px; border-radius:4px; }
+    li .txt:focus { background: rgba(255,255,255,.08); }
+    li.done .txt { text-decoration: line-through; color: var(--muted); }
+
+    li .date { font-size: 12px; color: var(--muted); white-space:nowrap; }
+    li .date.overdue {
+      color: #fca5a5; background: rgba(239,68,68,.18);
+      padding: 3px 8px; border-radius: 6px; font-weight: 600;
+    }
+
+    li .del {
+      border:none; background: transparent; color: var(--danger);
+      font-weight:700; cursor:pointer; padding:6px 8px; border-radius:8px;
+    }
+    li .del:hover { background: rgba(239,68,68,.15); }
+    li.low { border-left:4px solid var(--low); }
+    li.medium { border-left:4px solid var(--medium); }
+    li.high { border-left:4px solid var(--high); }
+
+    .empty-msg { text-align:center; color:var(--muted); padding:30px 0; font-size:14px; }
+
+    footer {
+      padding:14px 20px; display:flex; justify-content:space-between;
+      align-items:center; color: var(--muted); font-size:13px;
+      border-top:1px solid rgba(255,255,255,.08);
+    }
+
+    /* Toast Bildirimi */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: #1e293b; color: #fff; padding: 12px 18px;
+      border-radius: 12px; border: 1px solid rgba(255,255,255,.1);
+      box-shadow: 0 10px 30px rgba(0,0,0,.4);
+      opacity: 0; transform: translateY(15px); pointer-events: none;
+      transition: all .25s ease; font-size: 14px; z-index: 100;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 520px) {
+      li { grid-template-columns: auto 1fr auto; }
+      li .date { grid-column: 2 / 3; justify-self: start; margin-top: -6px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" role="application" aria-label="ToDo Uygulaması">
+    <header>
+      <div class="header-top">
+        <h1>📝 ToDo Listesi</h1>
+        <span id="statusBadge" class="status-badge">Bağlanıyor...</span>
+      </div>
+      <form class="new" id="newForm" autocomplete="off">
+        <input id="newInput" name="todo" type="text" placeholder="Yeni görev ekle..." aria-label="Yeni görev" required />
+        <input id="newDate" name="date" type="date" aria-label="Son tarih" />
+        <select id="priority" aria-label="Öncelik">
+          <option value="low">Düşük</option>
+          <option value="medium">Orta</option>
+          <option value="high">Yüksek</option>
+        </select>
+        <button id="addBtn" type="submit">Ekle</button>
+      </form>
+    </header>
+
+    <div class="controls">
+      <input type="search" id="searchInput" class="search-box" placeholder="Görevlerde ara..." aria-label="Görevlerde ara" />
+      <div class="filters" role="tablist" aria-label="Filtreler">
+        <button data-filter="all" aria-pressed="true">Tümü</button>
+        <button data-filter="active">Aktif</button>
+        <button data-filter="completed">Tamamlanan</button>
+      </div>
+      <div class="actions">
+        <button class="clear" id="clearCompleted" title="Tamamlananları temizle">Temizle</button>
+        <button class="clear" id="backupBtn" title="Sunucuya manuel yedekle">Yedekle</button>
+      </div>
+    </div>
+
+    <ul id="list" aria-live="polite"></ul>
+
+    <footer>
+      <span id="count">0 görev</span>
+      <small>Otomatik yerel & sunucu kaydı aktif</small>
+    </footer>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/backup';
+    const listEl = document.getElementById('list');
+    const inputEl = document.getElementById('newInput');
+    const dateEl = document.getElementById('newDate');
+    const priorityEl = document.getElementById('priority');
+    const formEl = document.getElementById('newForm');
+    const searchEl = document.getElementById('searchInput');
+    const countEl = document.getElementById('count');
+    const clearBtn = document.getElementById('clearCompleted');
+    const backupBtn = document.getElementById('backupBtn');
+    const statusBadge = document.getElementById('statusBadge');
+    const toastEl = document.getElementById('toast');
+    const filters = document.querySelectorAll('.filters button');
+
+    let state = { todos: [], filter: 'all', search: '' };
+    let toastTimer;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+    }
+
+    function setOnlineStatus(isOnline) {
+      statusBadge.textContent = isOnline ? 'Sunucu Bağlı' : 'Çevrimdışı (Yerel)';
+      statusBadge.classList.toggle('offline', !isOnline);
+    }
+
+    function saveLocal() {
+      localStorage.setItem('todos-local', JSON.stringify(state.todos));
+    }
+
+    async function syncServer(manual = false) {
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.todos)
+        });
+        if (!res.ok) throw new Error();
+        setOnlineStatus(true);
+        if (manual) showToast('Sunucuya başarıyla yedeklendi!');
+      } catch {
+        setOnlineStatus(false);
+        if (manual) showToast('Sunucuya ulaşılamadı, veriler yerel olarak güvende.');
+      }
+    }
+
+    function saveAll() {
+      saveLocal();
+      syncServer(false);
+    }
+
+    function uid() { return Math.random().toString(36).slice(2, 9); }
+
+    function setFilter(name) {
+      state.filter = name;
+      filters.forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === name ? 'true' : 'false'));
+      render();
+    }
+
+    function filteredTodos() {
+      return state.todos.filter(t => {
+        if (state.filter === 'active' && t.done) return false;
+        if (state.filter === 'completed' && !t.done) return false;
+        if (state.search && !t.text.toLowerCase().includes(state.search)) return false;
+        return true;
+      });
+    }
+
+    function updateCount() {
+      const active = state.todos.filter(t => !t.done).length;
+      const total = state.todos.length;
+      countEl.textContent = `${active} / ${total} aktif görev`;
+    }
+
+    function render() {
+      listEl.innerHTML = '';
+      const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD (yerel saat)
+
+      const sortedTodos = filteredTodos().sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        if (a.date && b.date) {
+          const diff = a.date.localeCompare(b.date);
+          if (diff !== 0) return diff;
+        } else if (a.date) return -1;
+        else if (b.date) return 1;
+        const order = { high: 3, medium: 2, low: 1 };
+        return order[b.priority] - order[a.priority];
+      });
+
+      if (sortedTodos.length === 0) {
+        listEl.innerHTML = '<div class="empty-msg">Gösterilecek görev bulunamadı.</div>';
+        updateCount();
+        return;
+      }
+
+      for (const t of sortedTodos) {
+        const li = document.createElement('li');
+        li.className = `${t.done ? 'done' : ''} ${t.priority}`;
+        li.dataset.id = t.id;
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = t.done;
+        cb.addEventListener('change', () => toggle(t.id));
+
+        const span = document.createElement('span');
+        span.className = 'txt';
+        span.textContent = t.text;
+        span.contentEditable = 'true';
+        span.spellcheck = false;
+        span.addEventListener('blur', () => rename(t.id, span.textContent.trim()));
+        span.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); span.blur(); } });
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'date';
+        if (t.date) {
+          const isOverdue = !t.done && t.date < todayStr;
+          const formattedDate = new Date(t.date + 'T00:00:00').toLocaleDateString('tr-TR');
+          dateSpan.textContent = isOverdue ? `Gecikti (${formattedDate})` : formattedDate;
+          if (isOverdue) dateSpan.classList.add('overdue');
+        }
+
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.textContent = 'Sil';
+        del.addEventListener('click', () => remove(t.id));
+
+        li.append(cb, span, dateSpan, del);
+        listEl.appendChild(li);
+      }
+      updateCount();
+    }
+
+    function add(text, date, priority) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      state.todos.unshift({ id: uid(), text: trimmed, done: false, date: date || '', priority });
+      saveAll();
+      render();
+      showToast('Görev eklendi');
+    }
+
+    function toggle(id) {
+      state.todos = state.todos.map(t => t.id === id ? { ...t, done: !t.done } : t);
+      saveAll();
+      render();
+    }
+
+    function remove(id) {
+      state.todos = state.todos.filter(t => t.id !== id);
+      saveAll();
+      render();
+      showToast('Görev silindi');
+    }
+
+    function rename(id, text) {
+      if (!text) { render(); return; }
+      state.todos = state.todos.map(t => t.id === id ? { ...t, text } : t);
+      saveAll();
+    }
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      add(inputEl.value, dateEl.value, priorityEl.value);
+      formEl.reset();
+      inputEl.focus();
+    });
+
+    searchEl.addEventListener('input', (e) => {
+      state.search = e.target.value.trim().toLowerCase();
+      render();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      state.todos = state.todos.filter(t => !t.done);
+      saveAll();
+      render();
+      showToast('Tamamlananlar temizlendi');
+    });
+
+    filters.forEach(btn => btn.addEventListener('click', () => setFilter(btn.dataset.filter)));
+    backupBtn.addEventListener('click', () => syncServer(true));
+
+    // Başlangıç: Önce yerel veriyi yükle, ardından sunucudan günceli çek
+    async function init() {
+      const localData = localStorage.getItem('todos-local');
+      if (localData) {
+        try { state.todos = JSON.parse(localData); } catch {}
+      }
+      render();
+
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error();
+        const serverData = await res.json();
+        if (Array.isArray(serverData) && serverData.length > 0) {
+          state.todos = serverData;
+          saveLocal();
+          render();
+        }
+        setOnlineStatus(true);
+      } catch {
+        setOnlineStatus(false);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
